@@ -1,0 +1,35 @@
+preds-2026-09-25: snapshot 2026-09-25 05:30Z; windows closed by 2026-12-14: next_major (to 10-15)
+preds-2026-10-19: snapshot 2026-10-19 23:21Z; windows closed by 2026-12-14: none yet
+preds-2026-10-26: snapshot 2026-10-26 23:51Z; windows closed by 2026-12-14: none yet
+preds-2026-11-16: snapshot 2026-11-16 00:18Z; windows closed by 2026-12-14: none yet
+preds-2026-11-23: snapshot 2026-11-23 01:20Z; windows closed by 2026-12-14: none yet
+preds-2026-11-30: snapshot 2026-11-30 02:27Z; windows closed by 2026-12-14: none yet
+preds-2026-12-07: snapshot 2026-12-07 02:30Z; windows closed by 2026-12-14: none yet
+preds-2026-12-14: snapshot 2026-12-14 09:53Z; windows closed by 2026-12-14: none yet
+
+== snapshot 2026-09-25, window next_major ==  (errors in % of launch price; lower is better)
+                      games avg actual cut price_err vs never vs repeat skill vs best baseline mean_err (old idea)
+all                  41,429          41.42      5.13    41.92     20.42                   +75%                8.51
+launch price >= $20   7,201          53.46      4.47    54.02     12.04                   +63%                7.18
+top 2000 popular      2,000          52.73      4.55    53.41      8.47                   +46%                6.83
+never discounted yet  1,618           8.73      0.52     8.84      1.39                   +63%                1.81
+
+examples:
+  snapshot     window                          title    lp  expected  actual  price_err  mean_err  never  repeat
+2026-09-25 next_major       Onimusha: Warlords / 鬼武者 19.99     60.45   50.03       8.47     10.42  51.00   10.00
+2026-09-25 next_major     Onimusha: Way of the Sword 69.99      1.95    0.00       0.10      1.95   0.00    0.00
+2026-09-25 next_major                         INSIDE 19.99     76.78   80.00       0.21      3.22  80.00    0.00
+2026-09-25 next_major Onimusha 2 - Samurai's Destiny 29.99     51.69   50.02       2.60      1.67  51.00    0.00
+
+biggest misses, top 2000 popular, 2026-09-25 next_major:
+                                                title   lp  expected  actual  price_err  repeat
+The MISSING: J.J. Macfield and the Island of Memories 30.0      77.5     0.0       75.2    80.0
+                               Katamari Damacy REROLL 30.0      75.8     0.0       73.0    76.0
+                                             SUCCUBUS 25.0      76.3     0.0       73.0    80.0
+                Tales of Vesperia: Definitive Edition 50.0      76.4     0.0       73.0    80.0
+                            Trover Saves the Universe 30.0      75.8     0.0       72.0    80.0
+                       Call of Duty: Infinite Warfare 60.0      73.6     0.0       69.7    76.0
+                                    Tales of Zestiria 50.0      74.2     0.0       68.8    80.0
+                          Ace Combat 7: Skies Unknown 60.0      74.0     0.0       68.5    80.0
+                                         Garden Story 20.0      73.5     0.0       68.0    80.0
+                                    The Banner Saga 2 20.0      72.9     0.0       67.2    80.0

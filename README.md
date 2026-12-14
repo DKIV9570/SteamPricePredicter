@@ -37,15 +37,19 @@
 - 查表基线：按目标折扣、时间范围、游戏年龄、历史最低折扣分组，取历史上的达成率
 - 完整结果见 [reports/](reports/)（AUC 0.920，查表基线 0.876）
 
-**真实检验：2026 年秋促（10/1–10/8）**。用秋促前一周（9/25）网站上的预测，对照秋促的实际价格：
+**真实检验：2026 年秋促（10/1–10/8）**。用秋促前一周（9/25）网站上的预测，对照秋促期间每款游戏实际的最低价，算**平均价格误差**（占首发价的百分比，越小越好）：
 
-| 秋促时能否降到目标价 | 判断准确率 | 说"会"时真的降了 | 说"不会"时真的没降 |
-|---|---|---|---|
-| 全部（3.9 万款游戏、38 万个预测） | **90.5%** | 85.2% | 93.8% |
-| 首发价 ≥ $20 | **91.4%** | 88.2% | 95.3% |
-| 最受关注的 2,000 款 | **92.5%** | 89.1% | 96.6% |
+| 秋促价格预测 | 游戏数 | 本模型 | 照历史最低折扣猜 | 一律猜不打折 |
+|---|---|---|---|---|
+| 全部 | 41,429 | **5.1%** | 20.4% | 41.9% |
+| 首发价 ≥ $20 | 7,201 | **4.5%** | 12.0% | 54.0% |
+| 最受关注的 2,000 款 | 2,000 | **4.6%** | 8.5% | 53.4% |
+| 还没打过折的游戏 | 1,618 | **0.5%** | 1.4% | 8.8% |
 
-这比上面的测试集数字高，是因为大促前一周的大多数游戏都已有稳定的打折记录；刚发售、还没打过折的新游戏更难预测（约 77%）。详见 [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt)。
+- 误差 5% 大致是说：一款 $60 的游戏，预测的价格和实际最低价平均差 $3 左右。热门游戏上，比"照它以前的最低折扣猜"准将近一半
+- 算法（CRPS）：每一档折扣（8 折、75 折、7 折……）分别比较"预测能打到的概率"和"实际有没有打到"，再按折扣间距加总。预测是一个确定价格时，它就等于预测价和实际价之差；它不奖励硬装有把握——说"一半机会"而结果真是一半一半，得分比硬猜"会"或"不会"更好
+- 8 折以下的小折扣按"没打折"算（网站只预测 8 折及以上）
+- 旧标准（概率 ≥ 50% 算"会"）下的判断准确率为 90.5%，见 [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt)；新标准的完整结果见 [reports/price_error_autumn_2026.txt](reports/price_error_autumn_2026.txt)。冬促等时间窗口到期后会继续更新
 
 ### 原理
 
@@ -126,7 +130,19 @@ Tested on ~10.7k games released after July 2023 that the model never saw during 
 - Lookup baseline: the historical hit rate for the same target, window, game age and discount history
 - Full results in [reports/](reports/) (AUC 0.920 vs. 0.876 for the baseline)
 
-**Real-world check: Autumn Sale 2026 (Oct 1–8).** The site's forecasts from a week before (Sep 25), scored against actual prices: **90.5%** of verdicts correct over 39k games and 379k (game, target) forecasts; **91.4%** for games launched at $20+; **92.5%** for the 2,000 most-waitlisted games. Higher than the held-out numbers above because most games already have a discount history a week before a sale; brand-new games are harder (~77%). See [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt).
+**Real-world check: Autumn Sale 2026 (Oct 1–8).** The site's forecasts from a week before (Sep 25), scored against each game's actual lowest price during the sale as an **average price error** (% of launch price, lower is better):
+
+| Autumn Sale price forecast | Games | Model | Repeat its deepest past cut | Assume no discount |
+|---|---|---|---|---|
+| All | 41,429 | **5.1%** | 20.4% | 41.9% |
+| Launch price ≥ $20 | 7,201 | **4.5%** | 12.0% | 54.0% |
+| 2,000 most-waitlisted | 2,000 | **4.6%** | 8.5% | 53.4% |
+| Not yet discounted | 1,618 | **0.5%** | 1.4% | 8.8% |
+
+- 5% means roughly: for a $60 game, the forecast is about $3 off the actual lowest price on average. On popular games it's about half the error of assuming a game repeats its deepest past discount
+- The score is the CRPS: for each target (20%, 25%, 30% off…), the forecast chance of reaching it vs. whether it was reached, summed along the discount axis. For a single-price forecast it equals the gap between forecast and actual price, and it doesn't reward false confidence: an honest "50/50" that turns out 50/50 beats a confident guess
+- Discounts shallower than 20% off count as no discount (the site forecasts 20% off and deeper)
+- Under the old metric (≥ 50% counts as "yes"), 90.5% of verdicts were correct: [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt). Full results for the new one: [reports/price_error_autumn_2026.txt](reports/price_error_autumn_2026.txt). Updated as the Winter Sale and longer windows close
 
 ### How it works
 
