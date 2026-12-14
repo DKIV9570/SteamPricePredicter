@@ -21,6 +21,16 @@ SITE_DATA = Path(__file__).resolve().parent.parent / "site" / "data"
 EXPORT_CUTS = [20, 25, 30, 33, 40, 50, 60, 67, 70, 75, 80]
 WINDOWS = ["next_major", "second_major", "90", "180", "365"]
 N_SHARDS = 128
+UNAVAILABLE_DAYS = 7  # hide games ITAD has shown no Steam price for this long (delisted / gone free)
+
+
+def hidden_appids(now: pd.Timestamp) -> set[int]:
+    """Games refresh_prices has seen without a Steam price for UNAVAILABLE_DAYS or more."""
+    path = RAW / "unavailable.json"
+    if not path.exists():
+        return set()
+    cutoff = now.normalize() - pd.Timedelta(days=UNAVAILABLE_DAYS)
+    return {int(a) for a, since in json.loads(path.read_text()).items() if pd.Timestamp(since) <= cutoff}
 
 
 def main():
@@ -36,6 +46,9 @@ def main():
     tab = tab.reindex(columns=WINDOWS)
 
     g = feats["g"].set_index("appid")
+    hidden = hidden_appids(now)
+    g = g[~g.index.isin(hidden)]
+    print(f"hidden (no Steam price for {UNAVAILABLE_DAYS}+ days): {len(hidden):,}")
     st = states.set_index("appid")
     names_path = RAW / "names.json"
     names = {int(k): v for k, v in json.loads(names_path.read_text(encoding="utf-8")).items()} \
