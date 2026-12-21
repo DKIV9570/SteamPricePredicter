@@ -55,11 +55,12 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p snaps
+          # downloads are best-effort too: `run` always republishes site/api/scorecard.json
           gh release view predictions -R "$DATA_REPO" --json assets --jq '.assets[].name' \
-            | python -m pricepredicter.scorecard needed > snaps/needed.txt
+            | python -m pricepredicter.scorecard needed > snaps/needed.txt || true
           echo "snapshots to score: $(wc -l < snaps/needed.txt)"
           while read -r name; do
-            gh release download predictions -R "$DATA_REPO" --pattern "$name" -D snaps
+            gh release download predictions -R "$DATA_REPO" --pattern "$name" -D snaps || echo "::warning::could not download $name"
           done < snaps/needed.txt
           python -m pricepredicter.scorecard run snaps
 
