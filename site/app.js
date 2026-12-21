@@ -17,7 +17,6 @@ const I18N = {
     cumulative: "概率为累计值：到该时间点为止，价格是否至少降到过一次目标价。折扣按首发价计算，永久降价也算。",
     data: "价格数据来自", usd: "美区价格（美元）；Steam 大促的折扣比例各区基本一致",
     updated: "数据更新于", disclaimer: "预测仅供参考",
-    score: (sale, so, err, base) => `${sale}预测检验${so ? "（进行中）" : ""}：预测价格平均偏差首发价的 ${err}%，照搬历史最低折扣是 ${base}%`,
     cut: c => `${+(10 - c / 10).toFixed(1)} 折`,
     prices: (lp, cp) => cp < lp - 0.005 ? `首发价 <b>$${lp.toFixed(2)}</b> · 现价 <b>$${cp.toFixed(2)}</b>（-${Math.round((1 - cp / lp) * 100)}%）`
                                          : `首发价 <b>$${lp.toFixed(2)}</b> · 现价 <b>$${cp.toFixed(2)}</b>`,
@@ -48,7 +47,6 @@ const I18N = {
     cumulative: "Probabilities are cumulative: will the price hit the target at least once by then. Discounts are measured against the launch price, so permanent price cuts count.",
     data: "Price data from", usd: "US prices (USD); Steam sale percentages are mostly the same in every region",
     updated: "Updated", disclaimer: "Forecasts, not promises",
-    score: (sale, so, err, base) => `${sale} forecast check${so ? " (in progress)" : ""}: average price error ${err}% of launch price, vs ${base}% for repeating each game's best past discount`,
     cut: c => `${c}% off`,
     prices: (lp, cp) => cp < lp - 0.005 ? `Launch <b>$${lp.toFixed(2)}</b> · Now <b>$${cp.toFixed(2)}</b> (-${Math.round((1 - cp / lp) * 100)}%)`
                                          : `Launch <b>$${lp.toFixed(2)}</b> · Now <b>$${cp.toFixed(2)}</b>`,
@@ -234,10 +232,7 @@ function renderStatic() {
   }
   const sc = state.score;
   $("score").hidden = !sc;
-  if (sc) {
-    const sale = t().sale[sc.name] || t().sale.other;
-    $("score").firstElementChild.textContent = t().score(sale, !sc.final, sc.all.price_err.toFixed(1), sc.all.repeat.toFixed(1));
-  }
+  if (sc) $("score").firstElementChild.textContent = sc.headline[state.lang];
 }
 
 function renderResult() {
@@ -332,7 +327,7 @@ async function init() {
   state.meta = await getJSON("data/meta.json");
   renderStatic();
   // the latest major sale's scorecard (pricepredicter/scorecard.py); optional
-  getJSON("data/scorecard.json").then(d => { state.score = (d.sales || []).filter(x => x.all).pop(); renderStatic(); })
+  getJSON("api/scorecard.json").then(d => { state.score = d.latest; renderStatic(); })
     .catch(() => {});
   const q = $("q");
   let timer;
