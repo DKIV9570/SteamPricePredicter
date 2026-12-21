@@ -49,7 +49,9 @@
 - 误差 5% 大致是说：一款 $60 的游戏，预测的价格和实际最低价平均差 $3 左右。热门游戏上，比"照它以前的最低折扣猜"准将近一半
 - 算法（CRPS）：每一档折扣（8 折、75 折、7 折……）分别比较"预测能打到的概率"和"实际有没有打到"，再按折扣间距加总。预测是一个确定价格时，它就等于预测价和实际价之差；它不奖励硬装有把握——说"一半机会"而结果真是一半一半，得分比硬猜"会"或"不会"更好
 - 8 折以下的小折扣按"没打折"算（网站只预测 8 折及以上）
-- 旧标准（概率 ≥ 50% 算"会"）下的判断准确率为 90.5%，见 [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt)；新标准的完整结果见 [reports/price_error_autumn_2026.txt](reports/price_error_autumn_2026.txt)。冬促等时间窗口到期后会继续更新
+- 旧标准（概率 ≥ 50% 算"会"）下的判断准确率为 90.5%，见 [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt)；新标准的完整结果见 [reports/price_error_autumn_2026.txt](reports/price_error_autumn_2026.txt)
+- **冬促（12/17 起，初步）**：用 12/16 的预测、截至 12/21 的价格，全部游戏误差 **5.0%**（照历史最低折扣猜 18.5%），最受关注的 2,000 款 **3.2%**（5.7%）。Steam 大促期间价格基本不变，所以初步结果和最终结果会很接近
+- **自动检验**：每日任务会给已到期的预测时间窗口打分；每次大促一开始，就用开促前几天的预测打初步分，大促结束后定稿。最近一次大促的成绩显示在网站页脚（[pricepredicter/scorecard.py](pricepredicter/scorecard.py)）
 
 ### 原理
 
@@ -142,7 +144,9 @@ Tested on ~10.7k games released after July 2023 that the model never saw during 
 - 5% means roughly: for a $60 game, the forecast is about $3 off the actual lowest price on average. On popular games it's about half the error of assuming a game repeats its deepest past discount
 - The score is the CRPS: for each target (20%, 25%, 30% off…), the forecast chance of reaching it vs. whether it was reached, summed along the discount axis. For a single-price forecast it equals the gap between forecast and actual price, and it doesn't reward false confidence: an honest "50/50" that turns out 50/50 beats a confident guess
 - Discounts shallower than 20% off count as no discount (the site forecasts 20% off and deeper)
-- Under the old metric (≥ 50% counts as "yes"), 90.5% of verdicts were correct: [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt). Full results for the new one: [reports/price_error_autumn_2026.txt](reports/price_error_autumn_2026.txt). Updated as the Winter Sale and longer windows close
+- Under the old metric (≥ 50% counts as "yes"), 90.5% of verdicts were correct: [reports/scorecard_autumn_2026.txt](reports/scorecard_autumn_2026.txt). Full results for the new one: [reports/price_error_autumn_2026.txt](reports/price_error_autumn_2026.txt)
+- **Winter Sale (from Dec 17, provisional)**: forecasts from Dec 16, prices through Dec 21: **5.0%** on all games (18.5% for repeating the deepest past cut), **3.2%** on the 2,000 most-waitlisted (5.7%). Steam sale prices hold for the whole sale, so the final score should be close
+- **Scored automatically**: the daily job scores every forecast window that has closed, and scores each major sale from the forecasts of its last days before it as soon as it starts (final once it ends). The latest sale's score is shown in the site's footer ([pricepredicter/scorecard.py](pricepredicter/scorecard.py))
 
 ### How it works
 

@@ -10,7 +10,12 @@ Two Steam apps can map to one ITAD game (an old and a new store page of the same
 They share one price history: every app of the game gets the same update, and an app whose
 copy fell behind is brought up to date from the newest copy.
 
-Games ITAD reports no Steam price for (delisted, or turned free) are listed in
+ITAD stopped tracking the Steam price of some games years ago (their history just ends) and
+reports no Steam price for them. Those games are asked of Steam's store API directly, 100
+at a time; a price found there is stored like an ITAD one (timestamped with the time of the
+check, since Steam doesn't say when the price started).
+
+Games Steam also has no price for (delisted, or turned free) are listed in
 data/raw/unavailable.json with the first day the price went missing; the website hides
 them once that has lasted a while (export_site.UNAVAILABLE_DAYS). A game whose price comes
 back is removed from the list.
@@ -24,9 +29,12 @@ import pandas as pd
 from tqdm import tqdm
 
 from .config import ITAD_RAW, RAW, STEAM_SHOP_ID
+from .fetch_steam_store import Paced
 from .itad import ITADClient
 
 BATCH = 200
+STEAM_BATCH = 100  # appdetails takes many appids at once when filtered to price_overview
+STEAM_URL = "https://store.steampowered.com/api/appdetails"
 UNAVAILABLE = RAW / "unavailable.json"
 
 
@@ -64,6 +72,34 @@ def apply_price(appids: list[int], deal: dict) -> int:
     return written
 
 
+def steam_prices(appids: list[int]) -> tuple[dict[int, dict], set[int]]:
+    """Ask Steam for the current US price of each app. Returns ({appid: deal in ITAD's
+    shape}, appids Steam answered for). An app Steam answered for but gave no price
+    (delisted, unpurchasable or free) is in the second set only; an app in a batch whose
+    request failed is in neither, so its status stays as it was."""
+    client = Paced(interval=1.6)
+    now = pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")
+    deals, answered = {}, set()
+    for i in tqdm(range(0, len(appids), STEAM_BATCH), desc="steam prices"):
+        batch = appids[i:i + STEAM_BATCH]
+        res = client.get(STEAM_URL, appids=",".join(map(str, batch)), cc="us", filters="price_overview")
+        if not isinstance(res, dict):
+            continue
+        for a in batch:
+            v = res.get(str(a))
+            if not isinstance(v, dict):
+                continue
+            answered.add(a)
+            po = v.get("data", {}).get("price_overview") if isinstance(v.get("data"), dict) else None
+            if not po or po.get("currency") != "USD":
+                continue
+            deals[a] = {"timestamp": now, "shop": {"id": STEAM_SHOP_ID, "name": "Steam"},
+                        "price": {"amount": po["final"] / 100, "amountInt": po["final"], "currency": "USD"},
+                        "regular": {"amount": po["initial"] / 100, "amountInt": po["initial"], "currency": "USD"},
+                        "cut": po["discount_percent"]}
+    return deals, answered
+
+
 def update_unavailable(missing: set[int], present: set[int], today: str) -> dict:
     cur = json.loads(UNAVAILABLE.read_text()) if UNAVAILABLE.exists() else {}
     cur = {k: v for k, v in cur.items() if int(k) not in present}
@@ -94,12 +130,24 @@ def main() -> int:
                 continue
             priced.add(item["id"])
             changed += apply_price(by_gid[item["id"]], deal)
+    itad_changed = changed
     present = {a for g in priced for a in by_gid[g]}
-    missing = {a for g, aps in by_gid.items() if g not in priced for a in aps}
+    unpriced = {g: aps for g, aps in by_gid.items() if g not in priced}
+    deals, answered = steam_prices(sorted(a for aps in unpriced.values() for a in aps))
+    missing = set()
+    for g, aps in unpriced.items():
+        found = [a for a in aps if a in deals]
+        if found:  # apps sharing an ITAD id share one history; any priced app updates all
+            changed += apply_price(aps, deals[found[0]])
+            present.update(aps)
+        else:
+            missing.update(a for a in aps if a in answered)
     today = pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d")
     unavailable = update_unavailable(missing, present, today)
-    print(f"files updated: {changed}; no Steam price today: {len(missing)}; "
-          f"on the unavailable list: {len(unavailable)}")
+    print(f"files updated: {changed} ({itad_changed} from ITAD, {changed - itad_changed} from Steam); "
+          f"no ITAD price: {sum(map(len, unpriced.values()))}; priced by Steam instead: "
+          f"{sum(len(aps) for g, aps in unpriced.items() if any(a in deals for a in aps))}; "
+          f"no Steam price either: {len(missing)}; on the unavailable list: {len(unavailable)}")
     return changed
 
 
