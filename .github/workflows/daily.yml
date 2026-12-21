@@ -49,13 +49,27 @@ jobs:
         id: update
         run: python -m pricepredicter.daily
 
+      # Score archived predictions whose windows have closed, and a running major sale's
+      # forecast as soon as it starts. Best-effort: a failure here doesn't stop the site.
+      - name: Score past predictions
+        continue-on-error: true
+        run: |
+          mkdir -p snaps
+          gh release view predictions -R "$DATA_REPO" --json assets --jq '.assets[].name' \
+            | python -m pricepredicter.scorecard needed > snaps/needed.txt
+          echo "snapshots to score: $(wc -l < snaps/needed.txt)"
+          while read -r name; do
+            gh release download predictions -R "$DATA_REPO" --pattern "$name" -D snaps
+          done < snaps/needed.txt
+          python -m pricepredicter.scorecard run snaps
+
       - name: Save data
         run: |
           python -m pricepredicter.bundle pack
           gh release upload data data-bundle.tar.gz --clobber -R "$DATA_REPO"
 
       # Weekly, and just before each major sale: keep the predictions so they can be scored
-      # against what happened (analysis/11_sale_scorecard.py)
+      # against what happened (pricepredicter/scorecard.py)
       - name: Archive predictions
         run: |
           snap=$(python -m pricepredicter.snapshot)

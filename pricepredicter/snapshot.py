@@ -1,5 +1,5 @@
 """Archive the day's predictions (site/data) so they can be scored once the future arrives
-(analysis/11_sale_scorecard.py). Keeps one snapshot a week, plus one in the days right
+(pricepredicter/scorecard.py). Keeps one snapshot a week, plus one in the days right
 before each major sale.
 
     python -m pricepredicter.snapshot      # prints the archive path, or nothing if not due today
